@@ -1,4 +1,14 @@
 <!doctype html>
+<!--
+SUIVI VESSIE — index.html autonome (GitHub Pages : https://rodnem.github.io/Vessie-app/)
+RÈGLES POUR TOUTE MODIFICATION (voir FICHE-PROJET.md) :
+1. Cette app tourne HORS de Claude. Ne pas ajouter : claude.use(), window.claude, window.storage, appels à api.anthropic.com (les gardes « typeof claude » existantes sont inoffensives).
+2. Les exports CSV / JSON / PDF DOIVENT passer par saveFile() (partage iOS > texte > lien) + bouton « Copier » + zone « texte brut ».
+3. Ne jamais toucher à la clé localStorage « sv1 » ni retirer export / import sans demande explicite.
+4. Garder les balises <head> (manifest.webmanifest, favicon-32.png, apple-mobile-web-app-*, viewport-fit=cover).
+5. Partir du fichier fourni par l'utilisateur, jamais d'une copie hébergée par Claude. Livrer le fichier complet.
+Version : 2026-12-03
+-->
 <html lang="fr" data-theme="dark">
 <head>
 <meta charset="utf-8">
@@ -266,15 +276,16 @@ function mchart(l){const a=[...l].sort((x,y)=>x.t-y.t);if(!a.length)return`<div 
  return`<svg viewBox='0 0 ${W} ${H}' width='100%' style='display:block;margin-top:14px' role='img' aria-label='Volume uriné et résidu de chaque miction'>${g}${bs}<line x1='${L}' x2='${W-R}' y1='${y(50)}' y2='${y(50)}' stroke='var(--mute)' stroke-width='1' stroke-dasharray='5 4'/><text x='${W-R}' y='${y(50)-3}' text-anchor='end'>50 ml</text></svg><div class='s' style='font-size:11px;margin-top:4px'>Pointillés : non mesuré · point violet : infection urinaire · repère 50 ml indicatif</div>`}
 function extra(P,s){const ls=inR(P.a,P.b).sort((x,y)=>x.t-y.t);if(!ls.length)return'';
  const ds=t=>new Set(ls.filter(e=>!t||(e.t>=t[0]&&e.t<t[1])).map(e=>sod(e.t))).size||1;
- const W=340,H=120,L=8,B=20,n=P.it.length,sw=(W-L*2)/n,bw=Math.min(22,sw*.7),ch=H-B-6;
+ const W=340,H=120,L=8,LF=26,B=20,n=P.it.length,sw=(W-LF-L)/n,bw=Math.min(22,sw*.7),ch=H-B-6;
  const c=P.it.map(q=>{const k=ls.filter(e=>e.t>=q[0]&&e.t<q[1]);return k.length?k.length/ds(q):0}),mx=Math.max(10,...c)*1.1;
- const fb=c.map((v,i)=>`<rect x='${L+sw*i+(sw-bw)/2}' y='${H-B-ch*v/mx}' width='${bw}' height='${ch*v/mx}' rx='3' fill='${fc(Math.round(v))}'/>`+(P.it[i][2]?`<text x='${L+sw*(i+.5)}' y='${H-5}' text-anchor='middle'>${P.it[i][2]}</text>`:'')).join('');
+ const fb=c.map((v,i)=>`<rect x='${LF+sw*i+(sw-bw)/2}' y='${H-B-ch*v/mx}' width='${bw}' height='${ch*v/mx}' rx='3' fill='${fc(Math.round(v))}'/>`+(P.it[i][2]?`<text x='${LF+sw*(i+.5)}' y='${H-5}' text-anchor='middle'>${P.it[i][2]}</text>`:'')).join('');
+ const stp=mx>45?10:5;let gl='';for(let k=stp;k<=mx;k+=stp){const yy=H-B-ch*k/mx;gl+=`<line x1='${LF}' x2='${W-L}' y1='${yy}' y2='${yy}' stroke='var(--mute)' stroke-opacity='.55' stroke-dasharray='3 4'/><text x='${LF-5}' y='${yy+3}' text-anchor='end'>${k}</text>`}
  const h=Array(24).fill(0);ls.forEach(e=>h[new Date(e.t).getHours()]++);const hx=Math.max(...h),pk=h.indexOf(hx),cw=(W-2*L)/24;
  const hb=h.map((v,i)=>{const bh=hx?70*v/hx:0;return`<rect x='${L+i*cw+1}' y='${78-bh}' width='${cw-2}' height='${bh}' rx='2' fill='${i===pk?'var(--blue)':'var(--track)'}'/>`+(i%6==0?`<text x='${L+i*cw}' y='94'>${p2(i)}h</text>`:'')}).join('');
- const sm=(a,b)=>h.slice(a,b).reduce((x,y)=>x+y,0),tot=h.reduce((x,y)=>x+y,0)||1,pt=[['Matin (6-12h)',6,12],['Après-midi (12-18h)',12,18],['Soir (18-24h)',18,24],['Nuit (0-6h)',0,6]].map(([t,a,b])=>`<div class='s'><b style='font-size:20px;color:var(--ink)'>${Math.round(100*sm(a,b)/tot)}%</b> : ${sm(a,b)} ${t}</div>`).join('');
+ const sm=(a,b)=>h.slice(a,b).reduce((x,y)=>x+y,0),tot=h.reduce((x,y)=>x+y,0)||1,pt=[['Matin (6-12h)',6,12],['Après-midi (12-18h)',12,18],['Soir (18-24h)',18,24],['Nuit (0-6h)',0,6]].map(([t,a,b])=>`<div class='s' style='white-space:nowrap;font-size:13px'><b style='display:block;font-size:22px;line-height:1.2;color:var(--ink)'>${Math.round(100*sm(a,b)/tot)}%</b>${sm(a,b)} ${t}</div>`).join('');
  const g=[];for(let i=1;i<ls.length;i++)g.push((ls[i].t-ls[i-1].t)/6e4);
  const ov=s.np?Math.round(100*ls.filter(e=>e.r>50).length/s.np)+' %':'—',cd=(t,v,x)=>`<div class='card'><div class='t'>${t}</div><div class='n' style='font-size:26px'>${v}</div><div class='s'>${x}</div></div>`;
- return`<h2>Fréquence</h2><div class='card'><svg viewBox='0 0 ${W} ${H}' width='100%' role='img' aria-label='Mictions par jour'>${fb}</svg><div class='s'>Moyenne : ${(ls.length/ds()).toFixed(1).replace('.',',')} par jour avec saisie. Vert : 1 à 5, jaune : 6 à 10, orange : plus de 10.</div></div><h2>Heures de la journée</h2><div class='card'><svg viewBox='0 0 ${W} 100' width='100%' role='img' aria-label='Mictions par heure'>${hb}</svg><div class='leg' style='justify-content:flex-start;margin-top:6px'><span><b style='background:var(--blue)'></b>Heure de pointe : ${p2(pk)} h (${h[pk]} mictions)</span></div><div class='grid' style='margin-top:10px'>${pt}</div></div><div class='grid'>${cd('Intervalle moyen',dur(avg(g)),'entre mictions')}${cd('Plus court',dur(g.length?Math.min(...g):null),'intervalle')}${cd('Plus long',dur(g.length?Math.max(...g):null),'intervalle')}${cd('Résidu au-delà de 50 ml',ov,'des mesures sonde')}${cd('Infection urinaire',ls.filter(e=>e.iu).length,'mictions marquées')}${cd('Douleur / brûlure',ls.filter(e=>e.dl).length+' / '+ls.filter(e=>e.br).length,'mictions marquées')}</div>`}
+ return`<h2>Fréquence</h2><div class='card'><svg viewBox='0 0 ${W} ${H}' width='100%' role='img' aria-label='Mictions par jour'>${gl}${fb}</svg><div class='s'>Moyenne : ${(ls.length/ds()).toFixed(1).replace('.',',')} par jour avec saisie. Vert : 1 à 5, jaune : 6 à 10, orange : plus de 10.</div></div><h2>Heures de la journée</h2><div class='card'><svg viewBox='0 0 ${W} 100' width='100%' role='img' aria-label='Mictions par heure'>${hb}</svg><div class='leg' style='justify-content:flex-start;margin-top:6px'><span><b style='background:var(--blue)'></b>Heure de pointe : ${p2(pk)} h (${h[pk]} mictions)</span></div><div class='grid' style='margin-top:10px'>${pt}</div></div><div class='grid'>${cd('Intervalle moyen',dur(avg(g)),'entre mictions')}${cd('Plus court',dur(g.length?Math.min(...g):null),'intervalle')}${cd('Plus long',dur(g.length?Math.max(...g):null),'intervalle')}${cd('Résidu au-delà de 50 ml',ov,'des mesures sonde')}${cd('Infection urinaire',ls.filter(e=>e.iu).length,'mictions marquées')}${cd('Douleur / brûlure',ls.filter(e=>e.dl).length+' / '+ls.filter(e=>e.br).length,'mictions marquées')}</div>`}
 function st(l){const p=l.filter(e=>e.r!=null&&e.v!=null),sv=p.reduce((a,e)=>a+e.v,0),sr=p.reduce((a,e)=>a+e.r,0);
  const asc=[...l].sort((a,b)=>a.t-b.t),g=[];for(let i=1;i<asc.length;i++)g.push((asc[i].t-asc[i-1].t)/6e4);
  return{n:l.length,np:l.filter(e=>e.r!=null).length,nv:l.filter(e=>e.v!=null).length,vol:l.reduce((a,e)=>a+(e.v||0),0),vAvg:avg(l.filter(e=>e.v!=null).map(e=>e.v)),rAvg:avg(l.filter(e=>e.r!=null).map(e=>e.r)),taux:p.length&&sv+sr>0?sv/(sv+sr):null,lastR:[...asc].reverse().find(e=>e.r!=null),rMax:l.filter(e=>e.r!=null).sort((a,b)=>b.r-a.r)[0],cap:avg(p.map(e=>e.v+e.r)),nc:p.length,gap:avg(g)}}
@@ -305,14 +316,15 @@ function per(r,o){const n=new Date(),it=[];let a,b;
  const lab=r==='w'?fd(a,{day:'numeric',month:'short'})+' – '+fd(ad(b,-1),{day:'numeric',month:'short'}):r==='m'?fd(a,{month:'long',year:'numeric'}):String(new Date(a).getFullYear());
  return{a,b,it,lab}}
 
-function chart(P){const W=340,H=180,L=36,B=22,T=8,R=8;
- const V=[],Q=[];P.it.forEach(([s,e])=>{const l=inR(s,e);V.push(avg(l.filter(x=>x.v!=null).map(x=>x.v)));Q.push(avg(l.filter(x=>x.r!=null).map(x=>x.r)))});
+function chart(P){const W=340,H=188,L=36,B=30,T=8,R=8;
+ const V=[],Q=[],F=[];P.it.forEach(([s,e])=>{const l=inR(s,e);F.push(l.some(x=>x.iu||x.dl||x.br));V.push(avg(l.filter(x=>x.v!=null).map(x=>x.v)));Q.push(avg(l.filter(x=>x.r!=null).map(x=>x.r)))});
  const mx=Math.max(100,...V.filter(x=>x!=null),...Q.filter(x=>x!=null))*1.1,n=P.it.length,rr=n>12?2.5:3.8;
  const x=i=>L+(n==1?0:i*(W-L-R)/(n-1)),y=v=>T+(H-T-B)*(1-v/mx);
  const ln=(A,c)=>{let d='',pen=false,dots='';A.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);pen=true;dots+=`<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${rr}" fill="${c}"/>`});return`<path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>`+dots};
  let g='';for(let k=0;k<=3;k++){const v=mx*k/3;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--track)" stroke-dasharray="3 4"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end">${Math.round(v)}</text>`}
  const xl=P.it.map((q,i)=>q[2]?`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${q[2]}</text>`:'').join('');
- return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Volume uriné et résidu dans le temps">${g}${xl}${ln(V,'var(--c1)')}${ln(Q,'var(--c3)')}</svg>`}
+ const pw=n==1?16:Math.max(5,Math.min(16,(W-L-R)/(n-1)*.7)),mk=F.map((f,i)=>f?`<rect x="${(x(i)-pw/2).toFixed(1)}" y="${H-B+6}" width="${pw.toFixed(1)}" height="6" rx="3" fill="#b995f2"/>`:'').join('');
+ return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Volume uriné et résidu dans le temps">${g}${xl}${mk}${ln(V,'var(--c1)')}${ln(Q,'var(--c3)')}</svg>`+(F.some(Boolean)?`<div class="leg" style="justify-content:flex-start;margin-top:10px"><span><b style="background:#b995f2;width:16px;height:6px;border-radius:3px"></b>Infection, douleur ou brûlure signalée</span></div>`:'')}
 
 function viewTrends(){
  const P=per(rg,off),Pp=per(rg,off-1),s=st(inR(P.a,P.b)),sp=st(inR(Pp.a,Pp.b));
@@ -342,7 +354,8 @@ function viewInfo(){return`<div class="top"><h1>Infos</h1></div>
  <div class="err" id="ioerr">${flash}</div></div>
  <h2>Suppression des données</h2>
  <div class="card"><div class="s" style="margin:0 0 10px">Où sont tes données : uniquement dans la mémoire de ce navigateur, sur cet appareil.<br><br>« Tout effacer » les supprime définitivement. Il n’y a aucun moyen d’annuler : exporte tes données avant si tu veux les garder.</div>
- <div class="btns"><button class="pill dng" data-x="clr">Tout effacer</button></div></div>`}
+ <div class="btns"><button class="pill dng" data-x="clr">Tout effacer</button></div></div>
+ <div class="s" style="text-align:center;margin:20px 0 0">Version 2026-12-03</div>`}
 
 function render(){
  $('#app').innerHTML=tab==='t'?viewToday():tab==='r'?viewTrends():viewInfo();
@@ -353,13 +366,13 @@ function sheet(id){
  const e=id?E.find(x=>x.id===id):null;let t=e?e.t:Date.now();
  if(!e&&day!==sod(Date.now())){const d=new Date(day);d.setHours(12,0,0,0);t=d.getTime()}
  const loc=new Date(t-new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,16);
- const ch=(a,f)=>a.map(v=>`<button class="pill" data-f="${f}" data-v="${v}">${v}</button>`).join('');
+ const ch=(a,f)=>a.map(v=>`<button class="pill" tabindex="-1" data-f="${f}" data-v="${v}">${v}</button>`).join('');
  const o=document.createElement('div');o.className='ov';
  o.innerHTML=`<div class="sh" role="dialog" aria-label="Miction"><div class="sb"><h3>${e?'Modifier la miction':'Nouvelle miction'}</h3>
  <label>Heure<input type="datetime-local" id="ft" value="${loc}"></label>
  <label style="color:var(--c1)">Volume uriné (ml), facultatif<input id="fv" type="number" inputmode="numeric" min="1" value="${e&&e.v!=null?e.v:''}" placeholder="vide si non mesuré"></label><div class="chips">${ch([100,150,200,250,300,400],'fv')}</div>
  <label style="color:var(--amber)">Résidu à la sonde (ml), facultatif<input id="fr" type="number" inputmode="numeric" min="0" value="${e&&e.r!=null?e.r:''}" placeholder="laisser vide si non mesuré"></label><div class="chips">${ch([0,25,50,100,150,200],'fr')}</div>
- <div class='chips' style='margin-top:14px'><label class='pill' style='display:inline-flex;align-items:center;margin:0'><input type='checkbox' id='ck1' ${e&&e.iu?'checked':''} style='width:auto;margin:0 6px 0 0'>Infection urinaire</label><label class='pill' style='display:inline-flex;align-items:center;margin:0'><input type='checkbox' id='ck2' ${e&&e.dl?'checked':''} style='width:auto;margin:0 6px 0 0'>Douleur</label><label class='pill' style='display:inline-flex;align-items:center;margin:0'><input type='checkbox' id='ck3' ${e&&e.br?'checked':''} style='width:auto;margin:0 6px 0 0'>Brûlure</label></div>
+ <div class='chips' style='margin-top:14px'><label class='pill' style='display:inline-flex;align-items:center;margin:0'><input type='checkbox' tabindex='-1' id='ck1' ${e&&e.iu?'checked':''} style='width:auto;margin:0 6px 0 0'>Infection urinaire</label><label class='pill' style='display:inline-flex;align-items:center;margin:0'><input type='checkbox' tabindex='-1' id='ck2' ${e&&e.dl?'checked':''} style='width:auto;margin:0 6px 0 0'>Douleur</label><label class='pill' style='display:inline-flex;align-items:center;margin:0'><input type='checkbox' tabindex='-1' id='ck3' ${e&&e.br?'checked':''} style='width:auto;margin:0 6px 0 0'>Brûlure</label></div>
  <label>Note<input id="fn" type="text" maxlength="80" value="${e?esc(e.n||''):''}" placeholder="urgence, fuite, contexte…"></label>
  ${e?'<div class="btns"><button class="pill dng" id="fd">Supprimer</button></div>':''}</div><div class="sf"><div class="err" id="fe"></div><div class="sfb"><button class="pill" id="fc">Annuler</button><button class="pill pri" id="fs">Enregistrer</button></div></div></div>`;
  document.body.appendChild(o);const q=s=>o.querySelector(s),vv=window.visualViewport,fit=()=>{if(!vv)return;o.style.top=vv.offsetTop+'px';o.style.height=vv.height+'px';o.style.bottom='auto'},close=()=>{if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit)}o.remove()};if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit()}
@@ -372,6 +385,13 @@ function sheet(id){
   if(isNaN(tt)){q('#fe').textContent='Indique une date et une heure valides.';return}
   const rec={id:e?e.id:Date.now()+Math.random().toString(36).slice(2,6),t:tt,v:v==null?null:Math.round(v),r:r==null?null:Math.round(r),n:q('#fn').value.trim(),iu:q('#ck1').checked?1:0,dl:q('#ck2').checked?1:0,br:q('#ck3').checked?1:0};
   E=e?E.map(x=>x.id===e.id?rec:x):[...E,rec];save();day=sod(tt);tab='t';close();render()};
+ const ORD=['#ft','#fv','#fr','#fn'].map(x=>q(x));
+ o.addEventListener('focusin',ev=>{const t=ev.target;
+  if(ORD.includes(t)){setTimeout(()=>{if(document.activeElement===t)t.scrollIntoView({block:'center',behavior:'smooth'})},280);return}
+  if(!t.matches('button,input[type=checkbox]'))return;
+  const i=ORD.indexOf(ev.relatedTarget);if(i<0)return;
+  const dir=(t.compareDocumentPosition(ev.relatedTarget)&Node.DOCUMENT_POSITION_PRECEDING)?1:-1,n=ORD[i+dir];if(n)n.focus();else t.blur()});
+ o.addEventListener('focusout',()=>setTimeout(()=>{if(!o.isConnected||o.contains(document.activeElement))return;window.scrollTo(0,0);fit()},120));
  q('#fv').focus()}
 
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.closest('.ov'))return;const d=b.dataset;
