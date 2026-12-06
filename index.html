@@ -7,7 +7,7 @@ RÈGLES POUR TOUTE MODIFICATION (voir FICHE-PROJET.md) :
 3. Ne jamais toucher à la clé localStorage « sv1 » ni retirer export / import sans demande explicite.
 4. Garder les balises <head> (manifest.webmanifest, favicon-32.png, apple-mobile-web-app-*, viewport-fit=cover).
 5. Partir du fichier fourni par l'utilisateur, jamais d'une copie hébergée par Claude. Livrer le fichier complet.
-Version : 2026-12-03c
+Version : 2026-12-03d
 -->
 <html lang="fr" data-theme="dark">
 <head>
@@ -106,6 +106,9 @@ input[type=datetime-local]::-webkit-date-and-time-value{text-align:left;min-heig
 #toast button{background:var(--blue);color:#241a05;border-radius:999px;padding:6px 12px;font-weight:800}
 .rb,.nav button,.fab{display:grid;place-items:center}.td{display:flex;align-items:center;gap:6px}.sw-e,.sw-d{gap:8px}
 body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:130px;z-index:3;pointer-events:none;background:linear-gradient(to top,var(--bg) 25%,color-mix(in srgb,var(--bg) 70%,transparent) 65%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(to top,#000 55%,transparent);mask-image:linear-gradient(to top,#000 55%,transparent)}
+.kb .chips{display:none}
+.kb[data-k=fv] .chips[data-for=fv],.kb[data-k=fr] .chips[data-for=fr]{display:flex;flex-wrap:nowrap;overflow-x:auto;margin-top:6px;padding-bottom:2px}
+.kb .chips[data-for] .pill{flex:none;padding:6px 14px;font-size:15px}
 </style>
 </head>
 <body>
@@ -355,7 +358,7 @@ function viewInfo(){return`<div class="top"><h1>Infos</h1></div>
  <h2>Suppression des données</h2>
  <div class="card"><div class="s" style="margin:0 0 10px">Où sont tes données : uniquement dans la mémoire de ce navigateur, sur cet appareil.<br><br>« Tout effacer » les supprime définitivement. Il n’y a aucun moyen d’annuler : exporte tes données avant si tu veux les garder.</div>
  <div class="btns"><button class="pill dng" data-x="clr">Tout effacer</button></div></div>
- <div class="s" style="text-align:center;margin:20px 0 0">Version 2026-12-03c</div>`}
+ <div class="s" style="text-align:center;margin:20px 0 0">Version 2026-12-03d</div>`}
 
 function render(){
  $('#app').innerHTML=tab==='t'?viewToday():tab==='r'?viewTrends():viewInfo();
@@ -370,8 +373,8 @@ function sheet(id){
  const o=document.createElement('div');o.className='ov';
  o.innerHTML=`<div class="sh" role="dialog" aria-label="Miction"><div class="sb"><form id="ff" onsubmit="return false" autocomplete="off"><h3>${e?'Modifier la miction':'Nouvelle miction'}</h3>
  <label>Heure<input type="datetime-local" id="ft" value="${loc}"></label>
- <label style="color:var(--c1)">Volume uriné (ml), facultatif<input id="fv" type="number" inputmode="numeric" min="1" value="${e&&e.v!=null?e.v:''}" placeholder="vide si non mesuré"></label><div class="chips">${ch([100,150,200,250,300,400],'fv')}</div>
- <label style="color:var(--amber)">Résidu à la sonde (ml), facultatif<input id="fr" type="number" inputmode="numeric" min="0" value="${e&&e.r!=null?e.r:''}" placeholder="laisser vide si non mesuré"></label><div class="chips">${ch([0,25,50,100,150,200],'fr')}</div>
+ <label style="color:var(--c1)">Volume uriné (ml), facultatif<input id="fv" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${e&&e.v!=null?e.v:''}" placeholder="vide si non mesuré"></label><div class="chips" data-for="fv" tabindex="-1">${ch([100,150,200,250,300,400],'fv')}</div>
+ <label style="color:var(--amber)">Résidu à la sonde (ml), facultatif<input id="fr" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${e&&e.r!=null?e.r:''}" placeholder="laisser vide si non mesuré"></label><div class="chips" data-for="fr" tabindex="-1">${ch([0,25,50,100,150,200],'fr')}</div>
  <div class='chips' style='margin-top:14px'><label class='pill' style='display:inline-flex;align-items:center;margin:0'><input type='checkbox' tabindex='-1' id='ck1' ${e&&e.iu?'checked':''} style='width:auto;margin:0 6px 0 0'>Infection urinaire</label><label class='pill' style='display:inline-flex;align-items:center;margin:0'><input type='checkbox' tabindex='-1' id='ck2' ${e&&e.dl?'checked':''} style='width:auto;margin:0 6px 0 0'>Douleur</label><label class='pill' style='display:inline-flex;align-items:center;margin:0'><input type='checkbox' tabindex='-1' id='ck3' ${e&&e.br?'checked':''} style='width:auto;margin:0 6px 0 0'>Brûlure</label></div>
  <label>Note<input id="fn" type="text" maxlength="80" value="${e?esc(e.n||''):''}" placeholder="urgence, fuite, contexte…"></label>
  ${e?'<div class="btns"><button class="pill dng" id="fd" type="button">Supprimer</button></div>':''}</form></div><div class="sf"><div class="err" id="fe"></div><div class="sfb"><button class="pill" id="fc">Annuler</button><button class="pill pri" id="fs">Enregistrer</button></div></div></div>`;
@@ -387,11 +390,14 @@ function sheet(id){
   E=e?E.map(x=>x.id===e.id?rec:x):[...E,rec];save();day=sod(tt);tab='t';close();render()};
  const ORD=['#ft','#fv','#fr','#fn'].map(x=>q(x));
  o.addEventListener('focusin',ev=>{const t=ev.target;
-  if(ORD.includes(t)){const place=()=>{if(document.activeElement!==t)return;const sb=q('.sb'),lb=t.closest('label')||t;sb.scrollTo({top:Math.max(0,lb.getBoundingClientRect().top-sb.getBoundingClientRect().top+sb.scrollTop-80),behavior:'smooth'})};setTimeout(place,60);setTimeout(place,420);return}
+  if(ORD.includes(t)){if(t.id==='ft')o.classList.remove('kb');else{o.classList.add('kb');o.dataset.k=t.id}
+   const place=()=>{if(document.activeElement!==t)return;const sb=q('.sb'),pv=ORD[Math.max(0,ORD.indexOf(t)-1)],lb=pv.closest('label')||pv;sb.scrollTo({top:Math.max(0,lb.getBoundingClientRect().top-sb.getBoundingClientRect().top+sb.scrollTop-6),behavior:'auto'})};setTimeout(place,30);setTimeout(place,350);return}
   if(!t.matches('button,input[type=checkbox]'))return;
   const i=ORD.indexOf(ev.relatedTarget);if(i<0)return;
   const dir=(t.compareDocumentPosition(ev.relatedTarget)&Node.DOCUMENT_POSITION_PRECEDING)?1:-1,n=ORD[i+dir];if(n)n.focus();else t.blur()});
- o.addEventListener('focusout',()=>setTimeout(()=>{if(!o.isConnected||o.contains(document.activeElement))return;window.scrollTo(0,0);fit()},120));
+ o.addEventListener('focusout',()=>setTimeout(()=>{if(!o.isConnected)return;const a=document.activeElement;if(!ORD.includes(a)||a.id==='ft')o.classList.remove('kb');if(o.contains(a))return;window.scrollTo(0,0);fit()},120));
+ o.addEventListener('mousedown',ev=>{if(ev.target.closest('[data-f]'))ev.preventDefault()});
+ o.addEventListener('input',ev=>{const i=ev.target;if(i.id==='fv'||i.id==='fr'){const c=i.value.replace(/[^0-9.]/g,'');if(c!==i.value)i.value=c}});
  const lg=[],nm=x=>x?(x.id||x.tagName.toLowerCase()+(x.dataset&&x.dataset.f?'['+x.dataset.f+x.dataset.v+']':'')):'—';let pre=null;
  const L=m=>{lg.push(((performance.now()/1000)%1000).toFixed(2)+' '+m);if(lg.length>10)lg.shift();if(pre)pre.textContent=lg.join('\n')};
  ['focusin','focusout'].forEach(t=>o.addEventListener(t,ev=>L(t+' '+nm(ev.target)+(ev.relatedTarget?' <> '+nm(ev.relatedTarget):'')),true));
