@@ -7,7 +7,7 @@ RÈGLES POUR TOUTE MODIFICATION (voir FICHE-PROJET.md) :
 3. Ne jamais toucher à la clé localStorage « sv1 » ni retirer export / import sans demande explicite.
 4. Garder les balises <head> (manifest.webmanifest, favicon-32.png, apple-mobile-web-app-*, viewport-fit=cover).
 5. Partir du fichier fourni par l'utilisateur, jamais d'une copie hébergée par Claude. Livrer le fichier complet.
-Version : 2026-12-03b
+Version : 2026-12-03c
 -->
 <html lang="fr" data-theme="dark">
 <head>
@@ -355,7 +355,7 @@ function viewInfo(){return`<div class="top"><h1>Infos</h1></div>
  <h2>Suppression des données</h2>
  <div class="card"><div class="s" style="margin:0 0 10px">Où sont tes données : uniquement dans la mémoire de ce navigateur, sur cet appareil.<br><br>« Tout effacer » les supprime définitivement. Il n’y a aucun moyen d’annuler : exporte tes données avant si tu veux les garder.</div>
  <div class="btns"><button class="pill dng" data-x="clr">Tout effacer</button></div></div>
- <div class="s" style="text-align:center;margin:20px 0 0">Version 2026-12-03b</div>`}
+ <div class="s" style="text-align:center;margin:20px 0 0">Version 2026-12-03c</div>`}
 
 function render(){
  $('#app').innerHTML=tab==='t'?viewToday():tab==='r'?viewTrends():viewInfo();
@@ -366,15 +366,15 @@ function sheet(id){
  const e=id?E.find(x=>x.id===id):null;let t=e?e.t:Date.now();
  if(!e&&day!==sod(Date.now())){const d=new Date(day);d.setHours(12,0,0,0);t=d.getTime()}
  const loc=new Date(t-new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,16);
- const ch=(a,f)=>a.map(v=>`<button class="pill" tabindex="-1" data-f="${f}" data-v="${v}">${v}</button>`).join('');
+ const ch=(a,f)=>a.map(v=>`<button type="button" class="pill" tabindex="-1" data-f="${f}" data-v="${v}">${v}</button>`).join('');
  const o=document.createElement('div');o.className='ov';
- o.innerHTML=`<div class="sh" role="dialog" aria-label="Miction"><div class="sb"><h3>${e?'Modifier la miction':'Nouvelle miction'}</h3>
+ o.innerHTML=`<div class="sh" role="dialog" aria-label="Miction"><div class="sb"><form id="ff" onsubmit="return false" autocomplete="off"><h3>${e?'Modifier la miction':'Nouvelle miction'}</h3>
  <label>Heure<input type="datetime-local" id="ft" value="${loc}"></label>
  <label style="color:var(--c1)">Volume uriné (ml), facultatif<input id="fv" type="number" inputmode="numeric" min="1" value="${e&&e.v!=null?e.v:''}" placeholder="vide si non mesuré"></label><div class="chips">${ch([100,150,200,250,300,400],'fv')}</div>
  <label style="color:var(--amber)">Résidu à la sonde (ml), facultatif<input id="fr" type="number" inputmode="numeric" min="0" value="${e&&e.r!=null?e.r:''}" placeholder="laisser vide si non mesuré"></label><div class="chips">${ch([0,25,50,100,150,200],'fr')}</div>
  <div class='chips' style='margin-top:14px'><label class='pill' style='display:inline-flex;align-items:center;margin:0'><input type='checkbox' tabindex='-1' id='ck1' ${e&&e.iu?'checked':''} style='width:auto;margin:0 6px 0 0'>Infection urinaire</label><label class='pill' style='display:inline-flex;align-items:center;margin:0'><input type='checkbox' tabindex='-1' id='ck2' ${e&&e.dl?'checked':''} style='width:auto;margin:0 6px 0 0'>Douleur</label><label class='pill' style='display:inline-flex;align-items:center;margin:0'><input type='checkbox' tabindex='-1' id='ck3' ${e&&e.br?'checked':''} style='width:auto;margin:0 6px 0 0'>Brûlure</label></div>
  <label>Note<input id="fn" type="text" maxlength="80" value="${e?esc(e.n||''):''}" placeholder="urgence, fuite, contexte…"></label>
- ${e?'<div class="btns"><button class="pill dng" id="fd">Supprimer</button></div>':''}</div><div class="sf"><div class="err" id="fe"></div><div class="sfb"><button class="pill" id="fc">Annuler</button><button class="pill pri" id="fs">Enregistrer</button></div></div></div>`;
+ ${e?'<div class="btns"><button class="pill dng" id="fd" type="button">Supprimer</button></div>':''}</form></div><div class="sf"><div class="err" id="fe"></div><div class="sfb"><button class="pill" id="fc">Annuler</button><button class="pill pri" id="fs">Enregistrer</button></div></div></div>`;
  document.body.appendChild(o);const q=s=>o.querySelector(s),vv=window.visualViewport,fit=()=>{if(!vv)return;o.style.top=vv.offsetTop+'px';o.style.height=vv.height+'px';o.style.bottom='auto'},close=()=>{if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit)}o.remove()};if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit()}
  o.addEventListener('click',ev=>{const b=ev.target.closest('[data-f]');if(b)q('#'+b.dataset.f).value=b.dataset.v;if(ev.target===o)close()});
  q('#fc').onclick=close;
@@ -392,6 +392,11 @@ function sheet(id){
   const i=ORD.indexOf(ev.relatedTarget);if(i<0)return;
   const dir=(t.compareDocumentPosition(ev.relatedTarget)&Node.DOCUMENT_POSITION_PRECEDING)?1:-1,n=ORD[i+dir];if(n)n.focus();else t.blur()});
  o.addEventListener('focusout',()=>setTimeout(()=>{if(!o.isConnected||o.contains(document.activeElement))return;window.scrollTo(0,0);fit()},120));
+ const lg=[],nm=x=>x?(x.id||x.tagName.toLowerCase()+(x.dataset&&x.dataset.f?'['+x.dataset.f+x.dataset.v+']':'')):'—';let pre=null;
+ const L=m=>{lg.push(((performance.now()/1000)%1000).toFixed(2)+' '+m);if(lg.length>10)lg.shift();if(pre)pre.textContent=lg.join('\n')};
+ ['focusin','focusout'].forEach(t=>o.addEventListener(t,ev=>L(t+' '+nm(ev.target)+(ev.relatedTarget?' <> '+nm(ev.relatedTarget):'')),true));
+ if(vv){vv.addEventListener('resize',()=>L('vv.resize h='+Math.round(vv.height)));vv.addEventListener('scroll',()=>L('vv.scroll top='+Math.round(vv.offsetTop)))}
+ let tp=0,tt=0;q('h3').addEventListener('click',()=>{const n=Date.now();tp=n-tt<600?tp+1:1;tt=n;if(tp>=3){tp=0;if(pre){pre.remove();pre=null}else{pre=document.createElement('pre');pre.style.cssText='font:11px/1.4 monospace;color:var(--mute);white-space:pre-wrap;margin:10px 0 0';pre.textContent=lg.join('\n');q('#ff').appendChild(pre)}}});
  q('#fv').focus()}
 
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.closest('.ov'))return;const d=b.dataset;
