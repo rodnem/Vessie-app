@@ -7,7 +7,7 @@ RÈGLES POUR TOUTE MODIFICATION (voir FICHE-PROJET.md) :
 3. Ne jamais toucher à la clé localStorage « sv1 » ni retirer export / import sans demande explicite.
 4. Garder les balises <head> (manifest.webmanifest, favicon-32.png, apple-mobile-web-app-*, viewport-fit=cover).
 5. Partir du fichier fourni par l'utilisateur, jamais d'une copie hébergée par Claude. Livrer le fichier complet.
-Version : 2026-12-03
+Version : 2026-12-03b
 -->
 <html lang="fr" data-theme="dark">
 <head>
@@ -316,14 +316,14 @@ function per(r,o){const n=new Date(),it=[];let a,b;
  const lab=r==='w'?fd(a,{day:'numeric',month:'short'})+' – '+fd(ad(b,-1),{day:'numeric',month:'short'}):r==='m'?fd(a,{month:'long',year:'numeric'}):String(new Date(a).getFullYear());
  return{a,b,it,lab}}
 
-function chart(P){const W=340,H=188,L=36,B=30,T=8,R=8;
+function chart(P){const W=340,H=180,L=36,B=22,T=8,R=8;
  const V=[],Q=[],F=[];P.it.forEach(([s,e])=>{const l=inR(s,e);F.push(l.some(x=>x.iu||x.dl||x.br));V.push(avg(l.filter(x=>x.v!=null).map(x=>x.v)));Q.push(avg(l.filter(x=>x.r!=null).map(x=>x.r)))});
  const mx=Math.max(100,...V.filter(x=>x!=null),...Q.filter(x=>x!=null))*1.1,n=P.it.length,rr=n>12?2.5:3.8;
  const x=i=>L+(n==1?0:i*(W-L-R)/(n-1)),y=v=>T+(H-T-B)*(1-v/mx);
  const ln=(A,c)=>{let d='',pen=false,dots='';A.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);pen=true;dots+=`<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${rr}" fill="${c}"/>`});return`<path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>`+dots};
  let g='';for(let k=0;k<=3;k++){const v=mx*k/3;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--track)" stroke-dasharray="3 4"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end">${Math.round(v)}</text>`}
  const xl=P.it.map((q,i)=>q[2]?`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${q[2]}</text>`:'').join('');
- const pw=n==1?16:Math.max(5,Math.min(16,(W-L-R)/(n-1)*.7)),mk=F.map((f,i)=>f?`<rect x="${(x(i)-pw/2).toFixed(1)}" y="${H-B+6}" width="${pw.toFixed(1)}" height="6" rx="3" fill="#b995f2"/>`:'').join('');
+ const pw=n==1?16:Math.max(5,Math.min(16,(W-L-R)/(n-1)*.7)),mk=F.map((f,i)=>f?`<rect x="${(x(i)-pw/2).toFixed(1)}" y="${H-B-3}" width="${pw.toFixed(1)}" height="6" rx="3" fill="#b995f2"/>`:'').join('');
  return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Volume uriné et résidu dans le temps">${g}${xl}${mk}${ln(V,'var(--c1)')}${ln(Q,'var(--c3)')}</svg>`+(F.some(Boolean)?`<div class="leg" style="justify-content:flex-start;margin-top:10px"><span><b style="background:#b995f2;width:16px;height:6px;border-radius:3px"></b>Infection, douleur ou brûlure signalée</span></div>`:'')}
 
 function viewTrends(){
@@ -355,7 +355,7 @@ function viewInfo(){return`<div class="top"><h1>Infos</h1></div>
  <h2>Suppression des données</h2>
  <div class="card"><div class="s" style="margin:0 0 10px">Où sont tes données : uniquement dans la mémoire de ce navigateur, sur cet appareil.<br><br>« Tout effacer » les supprime définitivement. Il n’y a aucun moyen d’annuler : exporte tes données avant si tu veux les garder.</div>
  <div class="btns"><button class="pill dng" data-x="clr">Tout effacer</button></div></div>
- <div class="s" style="text-align:center;margin:20px 0 0">Version 2026-12-03</div>`}
+ <div class="s" style="text-align:center;margin:20px 0 0">Version 2026-12-03b</div>`}
 
 function render(){
  $('#app').innerHTML=tab==='t'?viewToday():tab==='r'?viewTrends():viewInfo();
@@ -387,7 +387,7 @@ function sheet(id){
   E=e?E.map(x=>x.id===e.id?rec:x):[...E,rec];save();day=sod(tt);tab='t';close();render()};
  const ORD=['#ft','#fv','#fr','#fn'].map(x=>q(x));
  o.addEventListener('focusin',ev=>{const t=ev.target;
-  if(ORD.includes(t)){setTimeout(()=>{if(document.activeElement===t)t.scrollIntoView({block:'center',behavior:'smooth'})},280);return}
+  if(ORD.includes(t)){const place=()=>{if(document.activeElement!==t)return;const sb=q('.sb'),lb=t.closest('label')||t;sb.scrollTo({top:Math.max(0,lb.getBoundingClientRect().top-sb.getBoundingClientRect().top+sb.scrollTop-80),behavior:'smooth'})};setTimeout(place,60);setTimeout(place,420);return}
   if(!t.matches('button,input[type=checkbox]'))return;
   const i=ORD.indexOf(ev.relatedTarget);if(i<0)return;
   const dir=(t.compareDocumentPosition(ev.relatedTarget)&Node.DOCUMENT_POSITION_PRECEDING)?1:-1,n=ORD[i+dir];if(n)n.focus();else t.blur()});
